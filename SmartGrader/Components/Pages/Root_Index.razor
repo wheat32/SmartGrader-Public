@@ -1,0 +1,21 @@
+﻿@page "/"
+
+<PageTitle>Home</PageTitle>
+
+@code {
+    [Inject]
+    private NavigationManager? NavigationManager { get; set; }
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            NavigationManager?.NavigateTo("/SQLGrader/");
+        }
+        catch (Exception e) when (e is not NavigationException)
+        {
+            Console.WriteLine(e);
+        }
+        catch { }
+    }
+}

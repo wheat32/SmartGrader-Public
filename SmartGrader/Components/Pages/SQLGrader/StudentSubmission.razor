@@ -1,0 +1,212 @@
+﻿@namespace SmartGrader.Components.Pages.SQLGrader
+
+@using SmartGrader.Utils
+
+<h3>Specify student answers</h3>
+
+<button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#submit-student-answer-modal">
+    <i class="bi bi-file-earmark-arrow-up"></i>
+    Submit Student Answers
+</button>
+
+<p class="text-danger">@ErrorText</p>
+
+<!-- Modal -->
+<div class="modal fade" id="submit-student-answer-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="submitStudentAnswerLabel">Submit Student Answers</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Choose an option.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#parse-student-answer-modal">
+                    <i class="bi bi-file-earmark-text"></i>
+                    Parse plaintext
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#upload-student-file-modal">
+                    <i class="bi bi-file-earmark-arrow-up"></i>
+                    Upload files
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#upload-student-archive-modal">
+                    <i class="bi bi-file-earmark-zip"></i>
+                    Upload archive
+                </button>
+                <button @onclick="() => SetupIndividualAnswers()" 
+                        type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#individual-student-answers-modal">
+                    <i class="bi bi-plus-square"></i>
+                    Submit individual queries
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Parse text modal -->
+<div class="modal fade" id="parse-student-answer-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="parseStudentAnswerLabel">Submit Student Answers</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="student-answer-text">Paste the student's answer here:</label>
+                <InputTextArea @bind-Value="StudentAnswerText" class="form-control"
+                               id="student-answer-text"></InputTextArea>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => ParseStudentAnswerText()" type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Parse
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload file modal -->
+<div class="modal fade" id="upload-student-file-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="uploadStudentAnswerFileLabel">Upload Student Answers</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="student-answers-file">Upload the student's files here:</label>
+                <InputFile OnChange="UploadHelper!.SetFileReferences" class="form-control"
+                           id="student-answers-file" multiple
+                           accept="@(String.Join(",", UploadHelper!.allowedNonPlainExtensions.Concat(UploadHelper.allowedPlainExtensions)))"></InputFile>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => LoadFiles()" type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Upload
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload archive file modal -->
+<div class="modal fade" id="upload-student-archive-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="uploadStudentAnswerArchiveLabel">Upload Student Answers</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="student-answers-archive">Upload the student's archive file here:</label>
+                <InputFile OnChange="UploadHelper!.SetFileReferences" class="form-control"
+                           id="student-answers-archive"
+                           accept="@(String.Join(",", UploadHelper!.allowedArchiveExtensions))"></InputFile>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => LoadFiles()" type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Upload
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Individual student answers modal -->
+<div class="modal fade" id="individual-student-answers-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="parseAnswerKeyLabel">Individual Student Answers</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @foreach (QueryWrapper.QueryBuilder query in IndividualAnswers)
+                {
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <div class="ia-top-bar">
+                                <h4>
+                                    Question: @query.ProblemNumber
+                                </h4>
+                                <div>
+                                    Points: @AnswerKeyQueries.First(q => q.ProblemNumber == query.ProblemNumber).Points
+                                </div>
+                            </div>
+
+                            <div>
+                                Database: @query.Database
+                            </div>
+
+                            <label for="ia-query">Query:</label>
+                            <textarea @bind-value=query.Query
+                                        @bind-value:event="oninput"
+                                        class="form-control mb-3"
+                                        id="ia-query" rows="3"></textarea>
+
+                            <div for="ia-additional-attributes">Additional attributes:</div>
+                            @if (query.AdditionalAttributes != null)
+                            {
+                                for (int i = 0; i < query.AdditionalAttributes.Count; i++)
+                                {
+                                    int index = i;
+                                    String id = $"additional-attribute-{index}";
+                                    <label for="@(id)" class="form-label d-inline-block">@(index + 1):&emsp;</label>
+                                    <InputText @bind-Value="query.AdditionalAttributes[index]"
+                                                id="@(id)"
+                                                class="form-control d-inline-block w-75 my-1" />
+                                    <button @onclick="() => query.AdditionalAttributes.RemoveAt(index)"
+                                            class="btn btn-danger">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+
+                                    <br />
+                                }
+                            }
+
+                            @if (query.AdditionalAttributes == null || query.AdditionalAttributes.Count < 9)
+                            {
+                                <button @onclick="() => AddNewAttribute(query)" class="btn btn-secondary btn-sm">
+                                    Add new attribute
+                                </button>
+                            }
+
+                            <hr />
+
+                            <div class="mt-3 d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button @onclick="() => CancelIndividualAnswer(query)"
+                                        type="button" class="btn btn-danger btn-sm">
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => CompleteIndividualAnswers()" type="button"
+                        class="btn btn-success" data-bs-dismiss="modal"
+                        title="Complete answers.">
+                    Complete
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

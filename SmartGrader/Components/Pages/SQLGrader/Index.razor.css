@@ -1,0 +1,212 @@
+﻿.modal-dialog
+{
+    max-width: 90%;
+    width: fit-content;
+}
+
+.grading-container
+{
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Adjust the gap as needed */
+}
+
+.grading-row
+{
+    display: flex;
+    flex-direction: row;
+    gap: 10px; /* Adjust the gap as needed */
+}
+
+.comments-row
+{
+    
+}
+
+.results-row
+{
+    display: flex;
+    flex-direction: row;
+    gap: 10px; /* Adjust the gap as needed */
+}
+
+.database-column
+{
+    width: 6em;
+    border-right: 1px solid #70707070;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.answer-key-column, .student-answer-column
+{
+    flex: 1;
+    overflow-x: auto;
+}
+
+.answer-key-column pre, .student-answer-column pre
+{
+    margin: 0;
+}
+
+.comments-column .card
+{
+    height: 100%;
+}
+
+.comments-column *
+{
+    font-size: 0.8rem;
+}
+
+.comments-column > .correct
+{
+    background-color: var(--bs-success);
+}
+
+.incorrect
+{
+    border: 1px solid var(--bs-danger);
+}
+
+.correct
+{
+    border: 1px solid var(--bs-success);
+}
+
+.results-table
+{
+    width: 100%;
+}
+
+.results-table tr, .results-table th, .results-table td
+{
+    border: 1px solid var(--bs-secondary-color);
+}
+
+.results
+{
+    vertical-align: top;
+    flex: 1;
+    overflow: hidden;
+}
+
+.accordion-body
+{
+    overflow-x: auto;
+}
+
+hr.big
+{
+    opacity: 1;
+    border-width: 4px;
+}
+
+::deep #filter-answers
+{
+    width: fit-content;
+    flex: 0 0 auto !important;
+}
+
+.highlight
+{
+    background-color: #FFA00060;
+    font-size: inherit;
+}
+
+.card-body ::deep i
+{
+    font-size: 1em;
+}
+
+.top-box h5
+{
+    float: left;
+}
+
+.top-box div
+{
+    float: right;
+}
+
+.top-box label
+{
+    vertical-align: middle;
+    line-height: 2em;
+}
+
+.top-box input, .top-box ::deep input
+{
+    width: 4em; /* Adjust width as needed */
+    -moz-appearance: textfield; /* Firefox */
+}
+
+/* Hide the default number input arrows */
+.top-box input::-webkit-inner-spin-button,
+.top-box ::deep input::-webkit-inner-spin-button,
+.top-box input::-webkit-outer-spin-button,
+.top-box ::deep input::-webkit-outer-spin-button
+{
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.dummy-data
+{
+    font-style: italic;
+    opacity: 0.85;
+}
+
+.card-body-anchor
+{
+    position: relative;
+}
+
+.query-edit-button
+{
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    padding: 0 4px;
+    border: none;
+    font-size: 0.8em;
+}
+
+.ia-top-bar
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* Optional: This will vertically center the child elements if they have different heights */
+    width: 100%; /* Ensure the container spans the full width */
+}
+
+.ia-top-bar > div:last-child
+{
+    text-align: right;
+}
+
+.ia-top-bar label, .ia-top-bar ::deep input
+{
+    display: inline-block;
+    margin: 0;
+}
+
+.ia-top-bar ::deep input
+{
+    min-width: 4em;
+}
+
+.ia-top-bar ::deep input.hide-input-arrows
+{
+    min-width: 3em;
+}
+
+.ia-query-block
+{
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 0.5em;
+    margin: 0.5em;
+}

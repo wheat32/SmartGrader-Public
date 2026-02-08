@@ -1,0 +1,50 @@
+﻿.modal-dialog
+{
+    max-width: 90%;
+    width: fit-content;
+}
+
+.query-edit-pane
+{
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 1em;
+    margin: 1em;
+}
+
+.ia-top-bar
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* Optional: This will vertically center the child elements if they have different heights */
+    width: 100%; /* Ensure the container spans the full width */
+}
+
+.ia-top-bar > div:last-child
+{
+    text-align: right;
+}
+
+.ia-top-bar label, .ia-top-bar ::deep input
+{
+    display: inline-block;
+    margin: 0;
+}
+
+.ia-top-bar ::deep input
+{
+    min-width: 4em;
+}
+
+.ia-top-bar ::deep input.hide-input-arrows
+{
+    min-width: 3em;
+}
+
+.ia-query-block
+{
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 0.5em;
+    margin: 0.5em;
+}

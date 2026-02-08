@@ -1,0 +1,268 @@
+﻿@namespace SmartGrader.Components.Pages.SQLGrader
+
+@using SmartGrader.Utils
+
+<h3>Define answer key</h3>
+
+<button class="btn btn-secondary">
+    <i class="bi bi-file-earmark-arrow-up"></i>
+    Upload Answers
+</button>
+<button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#create-answer-key-modal">
+    <i class="bi bi-file-earmark-plus"></i>
+    Create Answer Key
+</button>
+
+<p class="text-danger">@ErrorText</p>
+
+<!-- Modal -->
+<div class="modal fade" id="create-answer-key-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="createAnswerKeyLabel">Create Answer Key</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Choose an option.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#parse-answer-key-modal">
+                    <i class="bi bi-file-earmark-text"></i>
+                    Parse plaintext
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#upload-answer-key-file-modal">
+                    <i class="bi bi-file-earmark-arrow-up"></i>
+                    Upload file
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                        data-bs-toggle="modal" data-bs-target="#individual-answers-modal">
+                    <i class="bi bi-plus-square"></i>
+                    Create individual answers
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plaintext answers modal -->
+<div class="modal fade" id="parse-answer-key-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="parseAnswerKeyLabel">Create Answer Key</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="answer-key-text">Paste the answer key here:</label>
+                <InputTextArea @bind-Value="AnswerKeyText" class="form-control"
+                               id="answer-key-text"></InputTextArea>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => ParseAnswerKey()" type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Parse
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload file modal -->
+<div class="modal fade" id="upload-answer-key-file-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="uploadAnswerKeyFileLabel">Upload Answer Key</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="answer-key-file">Upload the answer key file here:</label>
+                <InputFile OnChange="UploadHelper!.SetFileReferences" class="form-control"
+                           id="answer-key-file"
+                           accept="@(String.Join(",", UploadHelper!.allowedNonPlainExtensions.Concat(UploadHelper.allowedPlainExtensions)))"></InputFile>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => LoadFile()" type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    Upload
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Individual answers modal -->
+<div class="modal fade" id="individual-answers-modal" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable w-75">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="parseAnswerKeyLabel">Create Answer Key</h1>
+                <button @onclick="() => CancelIndividualAnswers()" 
+                        type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @foreach (QueryWrapper.QueryBuilder query in IndividualAnswers)
+                {
+                    if (query.Editing)
+                    {
+                        <div class="query-edit-pane mb-1">
+                            <div class="ia-top-bar">
+                                <div>
+                                    <label for="ia-query-number" class="form-label">Question:&emsp;</label>
+                                    <InputNumber @bind-Value="query.ProblemNumber"
+                                                 id="ia-query-number"
+                                                 class="form-control w-10" />
+                                </div>
+                                <div>
+                                    <label for="ia-points" class="form-label">Points:&emsp;</label>
+                                    <InputNumber @bind-Value="query.Points"
+                                                 id="ia-points"
+                                                 class="form-control w-10 hide-input-arrows" />
+                                </div>
+                            </div>
+
+                            <label for="ia-database" class="form-label d-inline-block">Database:&emsp;</label>
+                            <input type="text" @bind-value=query.Database
+                                   @bind-value:event="oninput"
+                                   id="ia-database"
+                                   class="form-control d-inline-block w-25 my-3" />
+
+                            <br />
+
+                            <label for="ia-query">Query:</label>
+                            <textarea @bind-value=query.Query
+                                      @bind-value:event="oninput"
+                                      class="form-control mb-3"
+                                      id="ia-query" rows="3"></textarea>
+
+                            <div for="ia-additional-attributes">Additional attributes:</div>
+                            @if (query.AdditionalAttributes != null)
+                            {
+                                for(int i = 0; i < query.AdditionalAttributes.Count; i++)
+                                {
+                                    int index = i;
+                                    String id = $"additional-attribute-{index}";
+                                    <label for="@(id)" class="form-label d-inline-block">@(index + 1):&emsp;</label>
+                                    <InputText @bind-Value="query.AdditionalAttributes[index]"
+                                               id="@(id)"
+                                               class="form-control d-inline-block w-75 my-1" />
+                                    <button @onclick="() => query.AdditionalAttributes.RemoveAt(index)" 
+                                            class="btn btn-danger">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+
+                                    <br />
+                                }
+                            }
+
+                            @if (query.AdditionalAttributes == null || query.AdditionalAttributes.Count < 9)
+                            {
+                                <button @onclick="() => AddNewAttribute(query)" class="btn btn-secondary btn-sm">
+                                    Add new attribute
+                                </button>
+                            }
+
+                            <hr />
+
+                            <div class="mt-3 d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button @onclick="() => SaveIndividualAnswer(query)"
+                                        type="button" class="btn btn-primary btn-sm"
+                                        disabled="@(!CanQueryBeSaved(query))">
+                                    Save
+                                </button>
+                                <button @onclick="() => CancelIndividualAnswer(query)" 
+                                        type="button" class="btn btn-secondary btn-sm"
+                                        disabled="@(DisableSavingIndividualAnswers)">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="card mb-1">
+                            <div class="card-body">
+                                <div class="ia-top-bar">
+                                    <div>
+                                        Question: @query.ProblemNumber
+                                    </div>
+                                    <div>
+                                        Points: @query.Points
+                                    </div>
+                                </div>
+
+                                <div>
+                                    Database: @query.Database
+                                </div>
+
+                                <div>
+                                    Query:
+                                    <br />
+                                    <div class="ia-query-block">
+                                        <pre class="sql-code">
+                                            @((MarkupString)query.Query.Replace(Environment.NewLine, "<br />").Trim())
+                                        </pre>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    Additional attributes:
+                                    @if (query.AdditionalAttributes != null && query.AdditionalAttributes.Count > 0)
+                                    {
+                                        for(int i = 0; i < query.AdditionalAttributes.Count; i++)
+                                        {
+                                            int index = i;
+                                            <div>
+                                                @(index + 1): @query.AdditionalAttributes[index]
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>none</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="mb-1 me-1 d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button @onclick="() => EditIndividualAnswer(query)"
+                                        type="button" class="btn btn-secondary btn-sm">
+                                    Edit
+                                </button>
+                                <button @onclick="() => DeleteIndividualAnswer(query)"
+                                        type="button" class="btn btn-danger btn-sm"
+                                        disabled="@(DisableSavingIndividualAnswers)">
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+
+                <button @onclick="() => AddNewIndividualAnswer()"
+                        type="button" class="btn btn-primary btn-sm">
+                    Add new answer
+                </button>
+            </div>
+            <div class="modal-footer">
+                <button @onclick="() => CompleteIndividualAnswers()" type="button" 
+                        class="btn btn-success" data-bs-dismiss="modal"
+                        disabled="@(DisableSavingIndividualAnswers)"
+                        title="@((IndividualAnswers.Count == 0) ? "Cannot complete if there are no answers defined." : "Complete answers.")">
+                    Complete
+                </button>
+                <button @onclick="() => CancelIndividualAnswers()" type="button" 
+                        class="btn btn-secondary" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

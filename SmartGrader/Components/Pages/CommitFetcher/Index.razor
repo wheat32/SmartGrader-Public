@@ -1,0 +1,123 @@
+@page "/CommitFetcher/"
+
+<PageTitle>Commit Fetcher</PageTitle>
+
+<h1 class="fs-3 ms-2">Enter Assignment Links</h1>
+
+<div class="container">
+    <label class="form-label"
+           for="canvasAssignmentLink">
+        Enter Canvas Assignment Link
+        <i class="bi bi-info-circle ms-1 align-text-top" style="font-size: 0.6em;"
+           title="SpeedGrader links can also be used."></i>
+    </label>
+    <input class="form-control" 
+           id="canvasAssignmentLink" 
+           @bind="CanvasAssignmentLink"
+           placeholder="https://southhills.instructure.com/courses/123/assignments/123"
+    />
+
+    <label class="form-label my-3"
+           for="githubClassroomAssignmentLink">
+           Enter GitHub Classroom Assignment Link
+    </label>
+    <input class="form-control" 
+           id="githubClassroomAssignmentLink" 
+           @bind="GitHubClassroomAssignmentLink"
+           placeholder="https://classroom.github.com/classrooms/123-ITXXX/assignments/ITXXX-assignment-name"
+    />
+    
+    <button class="btn btn-primary mt-3"
+            @onclick="async () => await FetchRepos()"
+            disabled="@IsLoading">
+        Fetch Repos
+    </button>
+</div>
+
+@if (IsLoading)
+{
+    <hr class="border border-3" />
+    
+    <div class="text-center">
+        <div class="spinner-border" style="width: 3rem; height: 3rem;" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (Submissions.Count > 0)
+{
+    <hr class="border border-3" />
+    
+    <h3 class="my-3 ms-2">Student Submissions</h3>
+       
+    <div class="container d-flex flex-row flex-wrap gap-3" style="min-width: 80%;">
+        @foreach (StudentSubmission s in Submissions)
+        {
+            <div class="card" style="width: 20rem">
+                <div class="card-body">
+                    <h5 class="card-title">@s.StudentName</h5>
+                    @if (String.IsNullOrWhiteSpace(s.SubmissionRepo.CommitId))
+                    {
+                        <p class="card-text">No commit ID provided.</p>
+                    }
+                    else if (s.SubmissionRepo.IsInitialCommit)
+                    {
+                        <p class="card-text">Student submitted the repository's initial commit.</p>
+                    }
+                    else if (String.IsNullOrWhiteSpace(s.SubmissionRepo.RepoUrl))
+                    {
+                        <p class="card-text">Invalid commit ID</p>
+                    }
+                    else
+                    {
+                        <a href="@s.SubmissionRepo.RepoUrl" target="_blank">
+                            <p class="card-text">@s.SubmissionRepo.RepoUrl</p>
+                        </a>
+                        <a href="@s.SubmissionRepo.RepoUrl" class="btn btn-primary" target="_blank">View Repo</a>
+                        <button type="button" 
+                                class="btn btn-secondary ms-2" 
+                                onclick="copyToClipboard('@s.SubmissionRepo.RepoUrl')">
+                            Copy Link
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    
+    <hr class="border border-2" />
+    
+    <div class="container mb-5 mt-3 ms-4">
+        <h4>Actions</h4>
+        <div class="row">
+            <div class="col">
+                @if (IsAssignmentAQuiz == false)
+                {
+                    <button type="button"
+                            class="btn btn-outline-danger"
+                            @onclick="Post0SAndCommentsToStudentsWithInvalidCommitIds"
+                            disabled="@IsPostingGrades">
+                        Post 0's To Students With Invalid Submissions
+                    </button>
+                }
+                <button type="button"
+                        class="btn btn-outline-success mx-2"
+                        @onclick="DownloadPythonScript">
+                    Download Clone Script
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Toast container -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
+    <div id="copyToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                Link copied to clipboard!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>

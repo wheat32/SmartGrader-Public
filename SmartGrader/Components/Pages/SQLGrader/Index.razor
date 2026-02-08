@@ -1,0 +1,521 @@
+﻿@page "/SQLGrader/"
+
+@namespace SmartGrader.Components.Pages.SQLGrader
+
+@using SmartGrader.Utils
+
+<PageTitle>SQL Grader</PageTitle>
+
+<ConnectionSetup DbHelper="dbHelper" DbHelperChanged="(db) => dbHelper = db" 
+                 DisconnectClicked="Disconnect" />
+
+@if (dbHelper != null)
+{
+    <hr />
+
+    <AnswerKeySubmission DbHelper="dbHelper"
+                         AnswerKeyFinishedParse="AnswerKeyFinishParse"/>
+}
+
+@if(AnswerKeyResults.Count > 0)
+{
+    <hr />
+
+    <StudentSubmission DbHelper="dbHelper" AnswerKeyQueries="AnswerKeyQueries" Comments="Comments"
+                       CorrectStatus="CorrectStatus" 
+                       StudentAnswersFinishedParse="StudentAnswersFinishParse" />
+
+    <hr />
+
+    <h3>Answer Key vs Student Answer</h3>
+
+    <h4 class="text-center">
+        Progress: @(Math.Min(CorrectStatus.Count(x => x.status.Equals("unknown") == false), AnswerKeyResults.Count))/@(AnswerKeyResults.Count)
+        &emsp;
+        Grade: @(StudentAnswerQueries.Sum(x => x.Points))/@(AnswerKeyQueries.Sum(x => x.Points))
+    </h4>
+
+    <div class="input-group">
+        <label for="filter-answers">Filter Queries:&ensp;</label>
+        <InputSelect @bind-Value="FilterBy" class="form-select mb-2" id="filter-answers"
+                     title="Filter Queries">
+            <option value="0" class="dropdown-item" selected>Show All</option>
+            <option value="1" class="dropdown-item">Show Only Correct</option>
+            <option value="2" class="dropdown-item">Show Only Incorrect</option>
+            <option value="3" class="dropdown-item">Show Answers With Comments</option>
+        </InputSelect>
+    </div>
+
+    <div class="grading-container">
+        @for (int sqn = AnswerKeyQueries.Min(x => x.ProblemNumber); sqn <= AnswerKeyQueries.Max(x => x.ProblemNumber); sqn++)
+        {
+            QueryWrapper? answerQuery = AnswerKeyQueries.FirstOrDefault(x => x.ProblemNumber == sqn);
+            QueryWrapper? studentQuery = StudentAnswerQueries.FirstOrDefault(x => x.ProblemNumber == sqn);
+            String? comment = Comments.FirstOrDefault(x => x.queryNumber == sqn).comment;
+            String? correctStatus = CorrectStatus?.FirstOrDefault(x => x.queryNumber == sqn).status;
+
+            if (FilterBy == 1 && correctStatus != "correct") continue;
+            if (FilterBy == 2 && correctStatus != "incorrect") continue;
+            if (FilterBy == 3 && comment != null && comment.Length < 10) continue;
+
+            if (answerQuery == null) continue;
+
+            int currSqn = sqn;
+            String gradeId = "grade-for-" + currSqn;
+            String worthId = "worth-pts-" + currSqn;
+                
+            <div class="top-box">
+                <h5>Problem @currSqn:</h5>
+                <div>
+                    <label for="@worthId">Worth:&ensp;</label>
+                    <InputNumber class="float-end form-control" id="@worthId"
+                           @bind-Value="answerQuery.Points" />
+                </div>
+                @if (studentQuery != null)
+                {
+                    <div>
+                        <label for="@gradeId">Grade:&ensp;</label>
+                        <InputNumber class="float-end form-control me-2" 
+                                     id="@gradeId" disabled="@(correctStatus == null)"
+                                     @bind-Value="studentQuery.Points" />
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        <label for="@gradeId">Grade:&ensp;</label>
+                        <input type="number" class="float-end form-control me-2" 
+                               id="@gradeId" disabled>
+                    </div>
+                }
+            </div>
+            @if (answerQuery.AdditionalAttributes != null && answerQuery.AdditionalAttributes.Count > 0)
+            {
+                <h6 class="card-subtitle mb-2 text-body-secondary">@((MarkupString)String.Join("<br />", answerQuery.AdditionalAttributes!))</h6>
+            }
+            <div class="grading-row">
+                <div class="database-column">
+                    @answerQuery.Database
+                </div>
+                <div class="answer-key-column">
+                    <div class="card">
+                        <div class="card-body card-body-anchor">
+                            <div class="card-text lh-sm">
+                                <pre>@answerQuery.Query</pre>
+                                <button class="btn btn-outline-secondary query-edit-button"
+                                        data-bs-toggle="modal" data-bs-target="#edit-query-modal"
+                                        @onclick="() => EditQuery(answerQuery)">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="student-answer-column">
+                    <div class="card @(correctStatus)">
+                        <div class="card-body card-body-anchor lh-sm">
+                            @if (studentQuery != null)
+                            {
+                                @if (studentQuery.AdditionalAttributes != null && studentQuery.AdditionalAttributes.Count > 0)
+                                {
+                                    <h6 class="card-subtitle mb-2 text-body-secondary">@((MarkupString)String.Join("<br />", studentQuery.AdditionalAttributes!))</h6>
+                                }
+                                <div class="card-text">
+                                    <pre style="line-height: 1.094">
+                                        @{
+                                            String[] studentQueryLines = studentQuery.Query.Split(Environment.NewLine);
+
+                                            if (studentQueryLines.Length <= 1)
+                                            {
+                                                studentQueryLines = studentQuery.Query.Split("\n");
+                                            }
+                                        }
+                                        @for (int j = 0; j < studentQueryLines.Length; j++)
+                                        {
+                                            if (studentQuery.DisparityLines.Contains(j))
+                                            {
+                                                <span class="highlight">@studentQueryLines[j]</span>
+                                            }
+                                            else
+                                            {
+                                                @studentQueryLines[j]
+                                            }
+                                            <br />
+                                        }
+                                    </pre>
+                                </div>
+                            }
+                            else
+                            {
+                                <h6 class="card-subtitle mb-2 text-body-secondary">No student answer provided</h6>
+                            }
+                            <button class="btn btn-outline-secondary query-edit-button"
+                                    data-bs-toggle="modal" data-bs-target="#edit-query-modal"
+                                    @onclick="() => EditQuery(studentQuery, answerQuery)">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="comments-row">
+                <div class="comments-column">
+                    <div class="card @(correctStatus)">
+                        <div class="card-body">
+                            @if (Comments.Any(x => x.queryNumber == sqn))
+                            {
+                                (MarkupString customComment, MarkupString? aiThinking, MarkupString aiComment, String? canvasComment) = GetComments(comment!, correctStatus);
+                                
+                                if (aiThinking != null)
+                                {
+                                    @customComment
+                                    
+                                    <div class="accordion mt-2" id="ai-thinking-@(sqn)">
+                                        <div class="accordion-item">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button" type="button" data-bs-toggle="collapse" 
+                                                        data-bs-target="#ai-thought-body-@(sqn)" aria-expanded="true" aria-controls="collapseOne">
+                                                    AI's Thoughts
+                                                </button>
+                                            </h2>
+                                            <div id="ai-thought-body-@(sqn)" class="accordion-collapse collapse" data-bs-parent="ai-thinking-@(sqn)">
+                                                <div class="accordion-body">
+                                                    @aiThinking
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    @aiComment
+                                }
+                                else
+                                {
+                                    @customComment
+                                }
+                                
+                                @if (String.IsNullOrWhiteSpace(canvasComment) == false)
+                                {
+                                    <hr />
+                                    <div class="mt-1 row g-3">
+                                        <div class="col-2">
+                                            <label for="canvas-comment-@(sqn)" class="col-form-label">Suggested Canvas comment: </label>
+                                        </div>
+                                        <div class="col-10">
+                                            @{ /* Suggested Canvas comments */ }
+                                            @if (studentQuery == null)
+                                            {
+                                                <input type="text" id="canvas-comment-@(sqn)" class="form-control"
+                                                       value="(-@(answerQuery.Points) pts) Problem @(sqn): @((MarkupString)canvasComment)"/>
+                                            }
+                                            else
+                                            {
+                                                float pts = studentQuery.Points - answerQuery.Points;
+                                                String pointDeduction = pts != 0
+                                                    ? $"({studentQuery.Points - answerQuery.Points} pts) "
+                                                    : String.Empty;
+
+                                                if (pts > 0) // Extra credit
+                                                {
+                                                    pointDeduction = pointDeduction[..1] + "+" + pointDeduction[1..];
+                                                    <input type="text" id="canvas-comment-@(sqn)" class="form-control"
+                                                           value="@(pointDeduction)Problem @(sqn): Extra credit."/>
+                                                }
+                                                else // Point deduction
+                                                {
+                                                    <input type="text" id="canvas-comment-@(sqn)" class="form-control"
+                                                           value="@(pointDeduction)Problem @(sqn): @((MarkupString)canvasComment)"/>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <h6 class="card-subtitle mb-2 text-body-secondary">No comments</h6>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="results-row">
+                <div class="results">
+                    <div class="accordion" id="accordion-a@(sqn)">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#e-a@(sqn)" aria-expanded="true" aria-controls="e-a@(sqn)">
+                                    Answer Key Resulting table
+                                </button>
+                            </h2>
+                            <div id="e-a@(sqn)" class="accordion-collapse collapse" data-bs-parent="#accordion-a@(sqn)">
+                                <div class="accordion-body">
+                                    @{
+                                        QueryResult? answerResult = AnswerKeyResults.FirstOrDefault(x => x.QueryNum == sqn);
+
+                                        if (answerResult != null
+                                            && answerResult.ResultType == QueryResultType.List)
+                                        {
+                                            List<dynamic> data = (List<dynamic>)answerResult.Result!;
+                                            bool dummyData = false;
+                                            if (data[0].GetType() == typeof(String) && data[0].Equals("dummy"))
+                                            {
+                                                dummyData = true;
+                                                data = data.Skip(1).ToList();
+                                            }
+                                            <table class="results-table">
+                                                <thead>
+                                                    <tr>
+                                                        @foreach (String prop in ((IDictionary<String, object>)data[0]).Keys)
+                                                        {
+                                                            <th>@prop</th>
+                                                        }
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (dynamic row in data)
+                                                    {
+                                                        <tr>
+                                                            @foreach (var prop in ((IDictionary<String, object>)row).Keys)
+                                                            {
+                                                                <td>@(((IDictionary<String, object>)row)[prop])</td>
+                                                            }
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                            if (dummyData)
+                                            {
+                                                <p class="dummy-data">*dummy data added for data type visualization</p>
+                                            }
+                                        }
+                                        else if (answerQuery != null && answerResult != null
+                                            && (answerResult.ResultType == QueryResultType.Scalar
+                                                || answerResult.ResultType == QueryResultType.Error))
+                                        {
+                                            if (answerResult.Result != null
+                                                && answerResult.Result is String r)
+                                            {
+                                                <p>@((MarkupString)r)</p>
+                                            }
+                                            else
+                                            {
+                                                <p>No results.</p>
+                                            }
+                                        }
+                                        else if (answerResult != null 
+                                            && answerResult.ResultType == QueryResultType.NoResults)
+                                        {
+                                            <p>This query did not return a result table or the table that would display is empty.</p>
+                                        }
+                                        else if (answerResult == null)
+                                        {
+                                            <p>Generating results...</p>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="results">
+                    <div class="accordion" id="accordion-s@(sqn)">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#e-s@(sqn)" aria-expanded="true" aria-controls="e-s@(sqn)">
+                                    Student Answer Resulting table
+                                </button>
+                            </h2>
+                            <div id="e-s@(sqn)" class="accordion-collapse collapse" data-bs-parent="#accordion-s@(sqn)">
+                                <div class="accordion-body">
+                                    @{
+                                        QueryResult? studentResult = StudentAnswerResults.FirstOrDefault(x => x.QueryNum == sqn);
+
+                                        if (studentQuery != null && studentResult != null
+                                            && studentResult.ResultType == QueryResultType.List)
+                                        {
+                                            if (studentResult.Result is List<dynamic> results)
+                                            {
+                                                if(results.Count > 0)
+                                                {
+                                                    List<dynamic> data = (List<dynamic>)studentResult.Result!;
+                                                    bool dummyData = false;
+                                                    if (data[0].GetType() == typeof(String) && data[0].Equals("dummy"))
+                                                    {
+                                                        dummyData = true;
+                                                        data = data.Skip(1).ToList();
+                                                    }
+                                                    <table class="results-table">
+                                                        <thead>
+                                                            <tr>
+                                                                @foreach (String prop in ((IDictionary<String, object>)data[0]).Keys)
+                                                                {
+                                                                    <th>@prop</th>
+                                                                }
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach (dynamic row in data)
+                                                            {
+                                                                <tr>
+                                                                    @foreach (var prop in ((IDictionary<String, object>)row).Keys)
+                                                                    {
+                                                                        <td>@(((IDictionary<String, object>)row)[prop])</td>
+                                                                    }
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                    if (dummyData)
+                                                    {
+                                                        <p class="dummy-data">*dummy data added for data type visualization</p>
+                                                    }
+                                                }
+                                                else if(results.Count == 0)
+                                                {
+                                                    <p>No results.</p>
+                                                }
+                                            }
+                                        }
+                                        else if (studentQuery != null && studentResult != null
+                                            && (studentResult.ResultType == QueryResultType.Scalar
+                                                || studentResult.ResultType == QueryResultType.Error))
+                                        {
+                                            if (studentResult.Result != null 
+                                                && studentResult.Result is String r)
+                                            {
+                                                <p>@((MarkupString)r)</p>
+                                            }
+                                            else
+                                            {
+                                                <p>No results.</p>
+                                            }
+                                        }
+                                        else if (studentResult != null
+                                            && studentResult.ResultType == QueryResultType.NoResults)
+                                        {
+                                            <p>This query did not return a result table or the table that would display is empty.</p>
+                                        }
+                                        else if (studentQuery == null)
+                                        {
+                                            <p>No answer provided.</p>
+                                        }
+                                        else if (studentResult == null && correctStatus != null && correctStatus.Equals("incorrect"))
+                                        {
+                                            <p>Syntax error.</p>
+                                        }
+                                        else if (studentResult == null)
+                                        {
+                                            <p>Generating results...</p>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="big" />
+        }
+    </div>
+
+    <!-- Edit query modal -->
+    <div class="modal fade" id="edit-query-modal" data-bs-backdrop="static" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable w-75">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="parseAnswerKeyLabel">Edit Query</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="query-edit-pane mb-1">
+                        <div class="ia-top-bar">
+                            <div>
+                                <label for="ia-query-number" class="form-label">Question:&emsp;</label>
+                                <InputNumber @bind-Value="QueryEditing.ProblemNumber"
+                                             id="ia-query-number"
+                                             class="form-control w-10" />
+                            </div>
+                            @if (QueryEditingIsAnswer)
+                            {
+                                <div>
+                                    <label for="ia-points" class="form-label">Points:&emsp;</label>
+                                    <InputNumber @bind-Value="QueryEditing.Points"
+                                    id="ia-points"
+                                    class="form-control w-10 hide-input-arrows" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div>
+                                    Points: @QueryEditing.Points
+                                </div>
+                            }
+                        </div>
+
+                        @if (QueryEditingIsAnswer)
+                        {
+                            <label for="ia-database" class="form-label d-inline-block">Database:&emsp;</label>
+                            <input type="text" @bind-value=QueryEditing.Database
+                                   @bind-value:event="oninput"
+                                   id="ia-database"
+                            class="form-control d-inline-block w-25 my-3" />
+                        }
+                        else
+                        {
+                            <div>
+                                Database: @QueryEditing.Database
+                            </div>
+                        }
+
+                        <br />
+
+                        <label for="ia-query">Query:</label>
+                        <textarea @bind-value=QueryEditing.Query
+                                    @bind-value:event="oninput"
+                                    class="form-control mb-3"
+                                    id="ia-query" rows="3"></textarea>
+
+                        <div for="ia-additional-attributes">Additional attributes:</div>
+                        @if (QueryEditing.AdditionalAttributes != null)
+                        {
+                            for (int i = 0; i < QueryEditing.AdditionalAttributes.Count; i++)
+                            {
+                                int index = i;
+                                String id = $"additional-attribute-{index}";
+                                <label for="@(id)" class="form-label d-inline-block">@(index + 1):&emsp;</label>
+                                <InputText @bind-Value="QueryEditing.AdditionalAttributes[index]"
+                                            id="@(id)"
+                                            class="form-control d-inline-block w-75 my-1" />
+                                <button @onclick="() => QueryEditing.AdditionalAttributes.RemoveAt(index)"
+                                        class="btn btn-danger">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+
+                                <br />
+                            }
+                        }
+
+                        @if (QueryEditing.AdditionalAttributes == null || QueryEditing.AdditionalAttributes.Count < 9)
+                        {
+                            <button @onclick="() => AddNewAttributeToEditingQuery()" class="btn btn-secondary btn-sm">
+                                Add new attribute
+                            </button>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button @onclick="() => CompleteIndividualAnswers()" type="button"
+                            class="btn btn-success" data-bs-dismiss="modal"
+                            disabled="@(!CanEditingQueryBeSaved())">
+                        Save
+                    </button>
+                    <button @onclick="() => CancelIndividualAnswers()" type="button"
+                            class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

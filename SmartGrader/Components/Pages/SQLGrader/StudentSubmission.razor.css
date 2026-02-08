@@ -1,0 +1,18 @@
+﻿.modal-dialog
+{
+    max-width: 90%;
+    width: fit-content;
+}
+
+.ia-top-bar
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* Optional: This will vertically center the child elements if they have different heights */
+    width: 100%; /* Ensure the container spans the full width */
+}
+
+.ia-top-bar > div:last-child
+{
+    text-align: right;
+}
